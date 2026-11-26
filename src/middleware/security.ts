@@ -4,6 +4,19 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { config } from '../env';
 
+const allowedOrigins = [config.frontendUrl];
+if (config.isDev) {
+    const frontendUrl = new URL(config.frontendUrl);
+
+    if (frontendUrl.hostname === 'localhost') {
+        frontendUrl.hostname = '127.0.0.1';
+        allowedOrigins.push(frontendUrl.origin);
+    } else if (frontendUrl.hostname === '127.0.0.1') {
+        frontendUrl.hostname = 'localhost';
+        allowedOrigins.push(frontendUrl.origin);
+    }
+}
+
 // Helmet security middleware
 export const helmetMiddleware = helmet({
     contentSecurityPolicy: config.env === 'production' ? undefined : false,
@@ -12,7 +25,7 @@ export const helmetMiddleware = helmet({
 
 // CORS middleware
 export const corsMiddleware = cors({
-    origin: config.frontendUrl,
+    origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: [

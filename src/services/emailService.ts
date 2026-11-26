@@ -86,7 +86,7 @@ export class EmailService {
     * Send password reset email
     */
    static async sendPasswordResetEmail(email: string, token: string) {
-       const resetLink = `${config.frontendUrl}/reset-password?token=${token}`;
+       const resetLink = `${config.frontendUrl}/auth/reset-password?token=${token}`;
       
        const html = `
            <!DOCTYPE html>
