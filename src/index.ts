@@ -18,6 +18,8 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { userRoutes } from './routes/userRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { authRoutes } from './routes/authRoutes';
+import { taskRoutes } from './routes/taskRoutes';
+import { rolePermissionRoutes } from './routes/rolePermissionRoutes';
 
 const app = express();
 
@@ -32,12 +34,12 @@ app.use(requestLoggingMiddleware);
 
 // Register routes
 // Register routes
+// Register routes
 app.use('/health', healthRoutes);
 app.use('/api/auth', authRoutes);
-
-console.log('REGISTERING USERS ROUTE');
-
 app.use('/api/users', userRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/role-permissions', rolePermissionRoutes);
 // Error handling
 app.use(notFoundHandler);
 app.use(errorHandler);

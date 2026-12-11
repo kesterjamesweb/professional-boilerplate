@@ -1,3 +1,4 @@
+
 import { Request, Response, NextFunction, RequestHandler } from 'express';
 import { AuthService } from '../services/authService';
 import { UnauthorizedError } from '../utils/errors';
@@ -7,19 +8,10 @@ export const authenticate: RequestHandler = (
     res: Response,
     next: NextFunction
 ): void => {
-    console.log('AUTHENTICATE MIDDLEWARE REACHED');
-
     const authHeader = req.headers.authorization;
 
-    // Check if token is provided
-    if (!authHeader) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
         next(new UnauthorizedError('No token provided'));
-        return;
-    }
-
-    // Check Bearer token format
-    if (!authHeader.startsWith('Bearer ')) {
-        next(new UnauthorizedError('Invalid authorization header'));
         return;
     }
 
@@ -30,8 +22,10 @@ export const authenticate: RequestHandler = (
         return;
     }
 
-    // Verify token and check user account
     AuthService.getUserFromToken(token)
-        .then(() => next())
+        .then((user) => {
+            req.user = user;
+            next();
+        })
         .catch((error: unknown) => next(error));
 };

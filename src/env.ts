@@ -1,3 +1,4 @@
+
 import dotenv from 'dotenv';
 import Joi from 'joi';
 
@@ -26,6 +27,10 @@ const envSchema = Joi.object({
   SMTP_USER: Joi.string().required(),
   SMTP_PASS: Joi.string().required(),
   EMAIL_FROM: Joi.string().email().required(),
+
+  // OpenAI configuration
+  OPENAI_API_KEY: Joi.string().optional(),
+
   FRONTEND_URL: Joi.string().default('http://localhost:4200'),
 }).unknown();
 
@@ -39,6 +44,7 @@ export const config = {
   isDev: env.NODE_ENV === 'development',
   env: env.NODE_ENV as string,
   port: env.PORT as number,
+
   db: {
     host: env.DB_HOST as string,
     port: env.DB_PORT as number,
@@ -47,16 +53,23 @@ export const config = {
     password: env.DB_PASSWORD as string,
     database: (env.DB_DATABASE || env.DB_NAME) as string,
   },
+
   jwt: {
     secret: env.JWT_SECRET as string,
     expiresIn: env.JWT_EXPIRES_IN as string,
   },
+
   frontendUrl: env.FRONTEND_URL as string,
+
   email: {
     host: env.SMTP_HOST as string,
     port: env.SMTP_PORT as number,
     user: env.SMTP_USER as string,
     pass: env.SMTP_PASS as string,
     from: env.EMAIL_FROM as string,
+  },
+
+  openai: {
+    apiKey: env.OPENAI_API_KEY as string | undefined,
   },
 };

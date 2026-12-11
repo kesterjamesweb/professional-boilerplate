@@ -1,3 +1,4 @@
+
 import Joi from 'joi';
 
 export const createUserSchema = Joi.object({
@@ -10,7 +11,7 @@ export const createUserSchema = Joi.object({
             'string.max': 'Name must not exceed 100 characters',
             'any.required': 'Name is required',
         }),
-    
+
     email: Joi.string()
         .email({ tlds: { allow: false } })
         .required()
@@ -18,7 +19,7 @@ export const createUserSchema = Joi.object({
             'string.email': 'Please provide a valid email address',
             'any.required': 'Email is required',
         }),
-    
+
     password: Joi.string()
         .min(8)
         .max(50)
@@ -29,7 +30,7 @@ export const createUserSchema = Joi.object({
             'string.pattern.base': 'Password must contain at least one letter and one number',
             'any.required': 'Password is required',
         }),
-    
+
     age: Joi.number()
         .integer()
         .min(13)
@@ -44,6 +45,16 @@ export const updateUserSchema = Joi.object({
     isActive: Joi.boolean(),
 }).min(1);
 
+export const updateUserRoleSchema = Joi.object({
+    role: Joi.string()
+        .valid('admin', 'user')
+        .required()
+        .messages({
+            'any.only': 'Role must be admin or user',
+            'any.required': 'User role is required',
+        }),
+});
+
 export const idParamSchema = Joi.object({
     id: Joi.number().integer().positive().required(),
 });
@@ -51,6 +62,8 @@ export const idParamSchema = Joi.object({
 export const paginationQuerySchema = Joi.object({
     page: Joi.number().integer().min(1).default(1),
     limit: Joi.number().integer().min(1).max(100).default(10),
-    sort: Joi.string().valid('createdAt', 'updatedAt', 'name', 'email').default('createdAt'),
+    sort: Joi.string()
+        .valid('id', 'createdAt', 'updatedAt', 'name', 'email', 'role', 'isActive', 'age')
+        .default('createdAt'),
     order: Joi.string().valid('ASC', 'DESC').default('DESC'),
 });

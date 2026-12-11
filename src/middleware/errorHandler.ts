@@ -1,3 +1,4 @@
+
 import { Request, Response, NextFunction } from 'express';
 import { AppError, ValidationError } from '../utils/errors';
 import { logger } from '../utils/logger';
@@ -14,7 +15,20 @@ export const errorHandler = (
     let isOperational = false;
     let details: any = undefined;
 
-    if (err instanceof AppError) {
+    // Handle Gemini API quota errors
+    const errorMessage = err.message || '';
+
+    if (
+        errorMessage.includes('RESOURCE_EXHAUSTED') ||
+        errorMessage.includes('Quota exceeded') ||
+        errorMessage.includes('quota exceeded')
+    ) {
+        statusCode = 429;
+        errorCode = 'AI_QUOTA_EXCEEDED';
+        message = 'AI summary quota exceeded. Please try again after your free Gemini quota resets.';
+        isOperational = true;
+    }
+    else if (err instanceof AppError) {
         statusCode = err.statusCode;
         errorCode = err.errorCode;
         message = err.message;

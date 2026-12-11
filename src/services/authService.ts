@@ -1,3 +1,4 @@
+
 import jwt, { SignOptions, JwtPayload } from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 
@@ -9,28 +10,27 @@ import { createLogger } from '../utils/logger';
 
 const logger = createLogger('AuthService');
 
-// Get repository when needed
 const getUserRepository = () => AppDataSource.getRepository(User);
 
-// Login input
 interface LoginInput {
     email: string;
     password: string;
 }
 
-// JWT payload
 interface TokenPayload extends JwtPayload {
     userId: number;
     email: string;
 }
 
-// Authentication response
 interface AuthResponse {
     token: string;
     user: {
         id: number;
         email: string;
         name: string;
+        role: 'admin' | 'user';
+        age: number | null;
+        createdAt: Date;
     };
 }
 
@@ -44,16 +44,17 @@ export class AuthService {
 
         const userRepository = getUserRepository();
 
-        // 1. Find user by email
-        // Explicitly include password because User entity has select: false
         const user = await userRepository
             .createQueryBuilder('user')
             .select([
                 'user.id',
                 'user.email',
                 'user.name',
+                'user.role',
                 'user.isActive',
                 'user.isVerified',
+                'user.age',
+                'user.createdAt',
             ])
             .addSelect('user.password')
             .where('user.email = :email', { email })
@@ -64,7 +65,6 @@ export class AuthService {
             throw new UnauthorizedError('Invalid email or password');
         }
 
-        // Check if email is verified
         if (!user.isVerified) {
             logger.warn('Login attempt for unverified account', { email });
             throw new UnauthorizedError(
@@ -72,13 +72,11 @@ export class AuthService {
             );
         }
 
-        // 2. Check account status
         if (!user.isActive) {
             logger.warn('Login attempt for inactive account', { email });
             throw new UnauthorizedError('Account is deactivated');
         }
 
-        // 3. Verify password
         const isPasswordValid = await bcrypt.compare(
             password,
             user.password
@@ -89,7 +87,6 @@ export class AuthService {
             throw new UnauthorizedError('Invalid email or password');
         }
 
-        // 4. Generate JWT token
         const tokenPayload: TokenPayload = {
             userId: user.id,
             email: user.email,
@@ -108,13 +105,15 @@ export class AuthService {
             email,
         });
 
-        // 5. Return token and user information
         return {
             token,
             user: {
                 id: user.id,
                 email: user.email,
                 name: user.name,
+                role: user.role,
+                age: user.age ?? null,
+                createdAt: user.createdAt,
             },
         };
     }
@@ -168,14 +167,15 @@ export class AuthService {
 
         const userRepository = getUserRepository();
 
-        // 1. Find user using JWT payload
         const user = await userRepository
             .createQueryBuilder('user')
             .select([
                 'user.id',
                 'user.email',
                 'user.name',
+                'user.role',
                 'user.isActive',
+                'user.age',
                 'user.createdAt',
             ])
             .where('user.id = :id', { id: decoded.userId })
@@ -185,7 +185,6 @@ export class AuthService {
             throw new UnauthorizedError('User not found');
         }
 
-        // 2. Check account status
         if (!user.isActive) {
             throw new UnauthorizedError('Account is deactivated');
         }
