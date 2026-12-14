@@ -46,6 +46,7 @@ const USER_SAFE_SELECT = {
     age: true,
     createdAt: true,
     updatedAt: true,
+    isVerified: true,
 } as const;
 
 export class UserService {
@@ -74,7 +75,7 @@ export class UserService {
         });
     }
 
-    // Get actual user counts grouped by role
+    // Get role counts
     static async getRoleCounts(): Promise<{
         admin: number;
         user: number;
@@ -86,7 +87,7 @@ export class UserService {
             .groupBy('user.role')
             .getRawMany<{ role: string; count: string }>();
 
-        const result: { admin: number; user: number } = {
+        const result = {
             admin: 0,
             user: 0,
         };
@@ -114,13 +115,14 @@ export class UserService {
         return user;
     }
 
-    // Create user
+    // CREATE USER - AUTOMATICALLY VERIFIED
     static async create(data: {
         name: string;
         email: string;
         password: string;
         age?: number;
     }): Promise<User> {
+
         const existing = await userRepository.findOne({
             where: { email: data.email },
         });
@@ -134,15 +136,29 @@ export class UserService {
         const hashedPassword = await bcrypt.hash(data.password, 10);
 
         const user = userRepository.create({
-            ...data,
+            name: data.name,
+            email: data.email,
             password: hashedPassword,
+            age: data.age ?? null,
+
+            // Automatically activate account
+            isActive: true,
+
+            // Automatically verify email
+            isVerified: true,
+
+            // Default role
+            role: 'user',
+
+            // No verification email required
+            verificationToken: null,
+            verificationTokenExpiry: null,
         });
 
         const savedUser = await userRepository.save(user);
 
-        delete (savedUser as Partial<User>).password;
-
-        return savedUser;
+        // Return only safe user information
+        return this.findById(savedUser.id);
     }
 
     // Update user information
@@ -150,6 +166,7 @@ export class UserService {
         id: number,
         data: Partial<User>
     ): Promise<User> {
+
         const user = await userRepository.findOne({
             where: { id },
         });
@@ -172,7 +189,9 @@ export class UserService {
 
         Object.assign(user, data);
 
-        return userRepository.save(user);
+        await userRepository.save(user);
+
+        return this.findById(id);
     }
 
     // Change user role
@@ -180,6 +199,7 @@ export class UserService {
         id: number,
         role: 'admin' | 'user'
     ): Promise<User> {
+
         const user = await userRepository.findOne({
             where: { id },
         });
@@ -190,13 +210,14 @@ export class UserService {
 
         user.role = role;
 
-        const updatedUser = await userRepository.save(user);
+        await userRepository.save(user);
 
-        return updatedUser;
+        return this.findById(id);
     }
 
     // Delete user
     static async delete(id: number): Promise<void> {
+
         const user = await userRepository.findOne({
             where: { id },
         });

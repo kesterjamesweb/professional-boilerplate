@@ -1,19 +1,12 @@
-
 import { Router } from 'express';
 import { TaskController } from '../controllers/taskController';
 import { authenticate } from '../middleware/auth';
-import { requireAdmin, requirePermission } from '../middleware/roles';
 import { asyncHandler } from '../utils/asyncHandler';
 
 const router = Router();
 
-// All task routes require admin authentication
-// and the manage_tasks permission.
-router.use(
-    authenticate,
-    requireAdmin,
-    requirePermission('manage_tasks')
-);
+// Allow all authenticated users (both 'user' and 'admin') to access tasks
+router.use(authenticate);
 
 // GET ALL TASKS
 router.get('/', asyncHandler(TaskController.list));

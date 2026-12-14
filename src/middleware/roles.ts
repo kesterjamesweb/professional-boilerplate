@@ -1,7 +1,23 @@
-
 import { Request, Response, NextFunction } from 'express';
 import { AppDataSource } from '../config/data-source';
 import { RolePermission } from '../entities/RolePermission';
+
+type AppRole = 'admin' | 'user';
+
+function getNormalizedRole(user: Request['user'] | Record<string, any> | undefined): AppRole | '' {
+    if (!user) return '';
+    const rawRole = typeof user.role === 'string' ? user.role : user.role?.name;
+    if (typeof rawRole !== 'string') return '';
+
+    const normalized = rawRole.trim().toLowerCase();
+    if (normalized === 'admin' || normalized === 'administrator') {
+        return 'admin';
+    }
+    if (normalized === 'user') {
+        return 'user';
+    }
+    return '';
+}
 
 export const requireAdmin = (
     req: Request,
@@ -19,7 +35,9 @@ export const requireAdmin = (
         return;
     }
 
-    if (req.user.role !== 'admin') {
+    const normalizedRole = getNormalizedRole(req.user);
+
+    if (normalizedRole !== 'admin') {
         res.status(403).json({
             success: false,
             error: {
@@ -52,12 +70,30 @@ export const requirePermission = (permission: string) => {
                 return;
             }
 
+            const normalizedRole = getNormalizedRole(req.user);
+
+            if (!normalizedRole) {
+                res.status(403).json({
+                    success: false,
+                    error: {
+                        code: 'FORBIDDEN',
+                        message: 'You do not have permission to perform this action.'
+                    }
+                });
+                return;
+            }
+
+            if (normalizedRole === 'admin') {
+                next();
+                return;
+            }
+
             const permissionRepository =
                 AppDataSource.getRepository(RolePermission);
 
             const savedPermission = await permissionRepository.findOne({
                 where: {
-                    role: req.user.role,
+                    role: normalizedRole,
                     permission,
                 },
             });
