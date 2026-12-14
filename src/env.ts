@@ -31,7 +31,7 @@ const envSchema = Joi.object({
   // OpenAI configuration
   OPENAI_API_KEY: Joi.string().optional(),
 
-  FRONTEND_URL: Joi.string().default('http://localhost:4200'),
+  FRONTEND_URL: Joi.string().default('https://professional-boilerplate-oeru.onrender.com'),
 }).unknown();
 
 const { error, value: env } = envSchema.validate(process.env);
